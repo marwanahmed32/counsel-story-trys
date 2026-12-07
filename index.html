@@ -552,6 +552,16 @@ async function sbGetAdminStats(adminKey) {
   if (error) return { error: error.message };
   return data;
 }
+async function sbAdminSetPlan(adminKey, phone, plan, days) {
+  const { data, error } = await sb.rpc('admin_set_plan', { admin_key: adminKey, lawyer_phone: phone, new_plan: plan, extend_days: days || 30 });
+  if (error) return { success: false, error: error.message };
+  return data;
+}
+async function sbAdminGrantExtra(adminKey, phone, extraAi, extraLegal) {
+  const { data, error } = await sb.rpc('admin_grant_extra', { admin_key: adminKey, lawyer_phone: phone, extra_ai: extraAi || 0, extra_legal: extraLegal || 0 });
+  if (error) return { success: false, error: error.message };
+  return data;
+}
 async function sbAdminResetPassword(adminKey, phone, newPassword) {
   const { data, error } = await sb.functions.invoke('admin-reset-password', { body: { adminKey, phone, newPassword } });
   if (error) {
@@ -1523,6 +1533,25 @@ async function fetchMyCasesInBackground() {
       store.profile.name = profRes.profile.name || store.profile.name;
       store.profile.specialty = profRes.profile.specialty || store.profile.specialty || '';
       store.profile.websiteUrl = profRes.profile.website_url || store.profile.websiteUrl || '';
+
+      // مزامنة الباقة من جدول profiles (لو الأدمن غيّرها من لوحة الإحصائيات)
+      if (!store.subscription) initSubscription();
+      const srvPlan = profRes.profile.plan;
+      if (srvPlan && PLANS[srvPlan] && srvPlan !== store.subscription.plan) {
+        store.subscription.plan = srvPlan;
+        store.subscription.paidUntil = profRes.profile.plan_expiry || store.subscription.paidUntil;
+        store.subscription.weekStart = getWeekStart();
+        store.subscription.aiUsedThisWeek = 0;
+        store.subscription.legalUsedThisWeek = 0;
+      }
+      // رصيد إضافي بيمنحه الأدمن (خارج حدود الباقة) — بنحسب "الإضافة" فقط
+      // (الفرق بين القيمة الجديدة والقديمة) عشان ميتصفرّش اللي استخدمه المحامي بالفعل
+      if (typeof profRes.profile.extra_ai_granted === 'number' && profRes.profile.extra_ai_granted !== store.subscription.extraAiGranted) {
+        store.subscription.extraAiGranted = profRes.profile.extra_ai_granted;
+      }
+      if (typeof profRes.profile.extra_legal_granted === 'number' && profRes.profile.extra_legal_granted !== store.subscription.extraLegalGranted) {
+        store.subscription.extraLegalGranted = profRes.profile.extra_legal_granted;
+      }
       save();
       const hdr = document.getElementById('hdr-name');
       if (hdr) hdr.textContent = store.profile.name || 'مستشار';
@@ -4158,6 +4187,27 @@ async function showAdminStatsDashboard() {
       <div class="fg"><label>كلمة السر الجديدة</label><input id="admin-rp-pass" type="text" placeholder="كلمة سر جديدة"/></div>
       <button class="bsave" style="width:100%" onclick="adminResetLawyerPassword()">🔑 إعادة تعيين كلمة السر</button>
     </div>
+    <div class="sct" style="margin-top:20px">تغيير باقة/اشتراك محامٍ</div>
+    <div class="card" style="padding:14px">
+      <div class="fg"><label>رقم هاتف المحامي</label><input id="admin-plan-phone" type="tel" placeholder="01xxxxxxxxx"/></div>
+      <div class="fg"><label>الباقة الجديدة</label>
+        <select id="admin-plan-select">
+          <option value="trial">تجربة مجانية</option>
+          <option value="basic">ابتدائي</option>
+          <option value="pro">استئناف</option>
+          <option value="elite">نقض</option>
+        </select>
+      </div>
+      <div class="fg"><label>عدد أيام الاشتراك</label><input id="admin-plan-days" type="number" value="30"/></div>
+      <button class="bsave" style="width:100%" onclick="adminSetLawyerPlan()">💳 تفعيل الباقة</button>
+    </div>
+    <div class="sct" style="margin-top:20px">منح رصيد إضافي (بوستات/مقالات + أسئلة باحث قانوني)</div>
+    <div class="card" style="padding:14px">
+      <div class="fg"><label>رقم هاتف المحامي</label><input id="admin-extra-phone" type="tel" placeholder="01xxxxxxxxx"/></div>
+      <div class="fg"><label>رصيد إضافي (بوستات/مقالات)</label><input id="admin-extra-ai" type="number" value="0"/></div>
+      <div class="fg"><label>رصيد إضافي (أسئلة الباحث القانوني)</label><input id="admin-extra-legal" type="number" value="0"/></div>
+      <button class="bsave" style="width:100%" onclick="adminGrantExtraCredit()">➕ منح الرصيد</button>
+    </div>
     <div class="br"><button class="bcan" style="width:100%" onclick="closeModal()">إغلاق</button></div>`);
 
   try {
@@ -4186,6 +4236,45 @@ async function adminResetLawyerPassword() {
     if (!data.success) { alert('⚠️ ' + (data.error || 'حصلت مشكلة')); return; }
     alert('✅ تم تغيير كلمة السر بنجاح. قول للمحامي يسجل دخول بيها.');
     passEl.value = '';
+  } catch(e) {
+    alert('⚠️ تعذر الاتصال. حاول تاني.');
+  }
+}
+
+async function adminSetLawyerPlan() {
+  const phoneEl = document.getElementById('admin-plan-phone');
+  const planEl = document.getElementById('admin-plan-select');
+  const daysEl = document.getElementById('admin-plan-days');
+  const targetPhone = phoneEl.value.trim();
+  const plan = planEl.value;
+  const days = parseInt(daysEl.value, 10) || 30;
+  if (!targetPhone) { alert('ادخل رقم هاتف المحامي'); return; }
+  const adminKey = getAdminKey();
+  if (!adminKey) { alert('مفيش مفتاح سري محفوظ'); return; }
+  try {
+    const data = await sbAdminSetPlan(adminKey, targetPhone, plan, days);
+    if (!data.success) { alert('⚠️ ' + (data.error || 'حصلت مشكلة')); return; }
+    alert('✅ تم تفعيل الباقة. المحامي هيشوفها أول ما يفتح التطبيق أو يعمل تحديث.');
+  } catch(e) {
+    alert('⚠️ تعذر الاتصال. حاول تاني.');
+  }
+}
+
+async function adminGrantExtraCredit() {
+  const phoneEl = document.getElementById('admin-extra-phone');
+  const aiEl = document.getElementById('admin-extra-ai');
+  const legalEl = document.getElementById('admin-extra-legal');
+  const targetPhone = phoneEl.value.trim();
+  const extraAi = parseInt(aiEl.value, 10) || 0;
+  const extraLegal = parseInt(legalEl.value, 10) || 0;
+  if (!targetPhone) { alert('ادخل رقم هاتف المحامي'); return; }
+  if (!extraAi && !extraLegal) { alert('ادخل رصيد أكبر من صفر في خانة واحدة على الأقل'); return; }
+  const adminKey = getAdminKey();
+  if (!adminKey) { alert('مفيش مفتاح سري محفوظ'); return; }
+  try {
+    const data = await sbAdminGrantExtra(adminKey, targetPhone, extraAi, extraLegal);
+    if (!data.success) { alert('⚠️ ' + (data.error || 'حصلت مشكلة')); return; }
+    alert('✅ تم منح الرصيد الإضافي. المحامي هيشوفه أول ما يفتح التطبيق أو يعمل تحديث.');
   } catch(e) {
     alert('⚠️ تعذر الاتصال. حاول تاني.');
   }
