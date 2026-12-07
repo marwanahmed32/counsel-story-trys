@@ -554,7 +554,18 @@ async function sbGetAdminStats(adminKey) {
 }
 async function sbAdminResetPassword(adminKey, phone, newPassword) {
   const { data, error } = await sb.functions.invoke('admin-reset-password', { body: { adminKey, phone, newPassword } });
-  if (error) return { success: false, error: error.message };
+  if (error) {
+    // مكتبة Supabase بترجع رسالة عامة مش مفيدة ("non-2xx")، فنحاول نقرأ النص الحقيقي
+    // اللي رجّعته الفانكشن نفسها من جوه الـ Response المرفق مع الخطأ
+    let realMsg = error.message;
+    try {
+      if (error.context && typeof error.context.json === 'function') {
+        const body = await error.context.clone().json();
+        if (body && body.error) realMsg = body.error;
+      }
+    } catch(e) {}
+    return { success: false, error: realMsg };
+  }
   return data;
 }
 // ─── نهاية طبقة Supabase المدموجة ───────────────────────────
