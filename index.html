@@ -2281,7 +2281,7 @@ function confirmPlanChange(planKey) {
 async function refreshPlanFromSheet() {
   const btn = document.querySelector('button[onclick="refreshPlanFromSheet()"]');
   if (btn) { btn.textContent = '⏳ جاري التحديث...'; btn.disabled = true; }
-  await syncSubscriberRecord();
+  await fetchMyCasesInBackground();
   closeModal();
   showPlansPage();
 }
