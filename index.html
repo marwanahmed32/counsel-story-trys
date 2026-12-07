@@ -4153,7 +4153,7 @@ async function showAdminStatsDashboard() {
     const data = await sbGetAdminStats(adminKey);
     if (data.error) {
       document.getElementById('admin-stats-body').innerHTML = `<div style="color:var(--err);text-align:center;padding:20px 0">⚠️ ${data.error}</div>`;
-      if (/مصرح/.test(data.error)) setAdminKey(''); // مفتاح غلط — نمسحه عشان يتسأل تاني المرة الجاية
+      if (/مصرح|صحيح/.test(data.error)) setAdminKey(''); // مفتاح غلط — نمسحه عشان يتسأل تاني المرة الجاية
       return;
     }
     document.getElementById('admin-stats-body').innerHTML = buildAdminStatsHTML(data);
