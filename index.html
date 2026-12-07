@@ -744,14 +744,14 @@ async function registerSubscriber() {
 
   store.profile._registered = true;
   save();
-  // تسجيل احتياطي (best-effort، غير حرج) في شيت جوجل القديم — لسه بيُستخدم
-  // لتتبّع الباقات/تنبيهات واتساب، ومفيش نسخة Supabase منه حاليًا
-  jsonpGet({ action:'register', phone: store.profile.phone, name: store.profile.name, password: store.profile.password || '', t: Date.now() }, 20000).catch(()=>{});
   fetchMyCasesInBackground();
 }
 
-// يبعت بيانات البروفايل المحدّثة للشيت (بيتنفذ كل ما المستشار يحفظ بياناته)
-async function pushProfileToSheet() {
+// ⛔ تذكير واتساب للجلسات + مزامنة الشيت القديم: اتشال نهائيًا بطلب المستخدم.
+// الدوال دي بقت بدون أي تأثير (no-op) عمدًا بدل ما نمسح عشرات نقاط الاستدعاء
+// المنتشرة في الملف (أأمن من تعديل كل سطر لوحده وخطر نكسر حاجة بالغلط).
+async function pushProfileToSheet() { return; }
+async function _pushProfileToSheet_OLD() {
   if (!store.profile?.phone || !store.profile?.name) return;
   try {
     const data = await jsonpGet({
@@ -776,7 +776,8 @@ async function pushProfileToSheet() {
 function casesSyncAllowed() { return store.casesSynced !== false; }
 
 let casesSyncTimer = null;
-function syncCasesToSheet() {
+function syncCasesToSheet() { return; }
+function _syncCasesToSheet_OLD() {
   if (!casesSyncAllowed()) return; // لسه مستنيين نجيب القضايا الأصلية الأول
   clearTimeout(casesSyncTimer);
   casesSyncTimer = setTimeout(async () => {
@@ -795,7 +796,7 @@ function syncCasesToSheet() {
       totalFee: c.totalFee || 0,
       paid: c.paid || 0,
       notes: c.notes || '',
-      attachments: (c.attachments || []).filter(a=>a.fileId).map(a => ({ name:a.name, type:a.type, fileId:a.fileId, addedAt:a.addedAt })),
+      attachments: (c.attachments || []).filter(a=>a.fileId||a.sbId).map(a => ({ name:a.name, type:a.type, fileId:a.fileId||a.sbId, addedAt:a.addedAt })),
       adminTasks: (c.adminTasks || [])
     }));
     const casesJson = JSON.stringify(summary);
@@ -831,7 +832,8 @@ function syncCasesToSheet() {
 
 // يبعت كل الجلسات القادمة للشيت — يُستخدم من الباك إند لإرسال تذكير واتساب قبل 24 ساعة
 let sessionsSyncTimer = null;
-function syncSessionsToSheet() {
+function syncSessionsToSheet() { return; }
+function _syncSessionsToSheet_OLD() {
   clearTimeout(sessionsSyncTimer);
   sessionsSyncTimer = setTimeout(async () => {
     if (!store.profile?.phone) return;
@@ -884,7 +886,16 @@ async function syncAiChatsFromServer() {
   } catch(e) { /* مش حرج — المحادثة المحلية تفضل شغالة لحد ما ينجح المزامنة لاحقًا */ }
 }
 
+// ⛔ المزامنة القديمة (جوجل شيتس) اتشالت — الباقة/الرصيد بقوا بييجوا من
+// Supabase عن طريق fetchMyCasesInBackground()، والشات بيتزامن في نفس الدالة.
 async function syncSubscriberRecord() {
+  if (!store.profile?.phone) return;
+  if (!store.subscription) { initSubscription(); save(); }
+  syncAiChatsFromServer();
+  fetchMyCasesInBackground();
+  return;
+}
+async function _syncSubscriberRecord_OLD() {
   if (!store.profile?.phone) return;
   if (!store.subscription) { initSubscription(); save(); }
   syncAiChatsFromServer();
