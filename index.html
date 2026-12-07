@@ -614,8 +614,10 @@ function forceRelogin() {
 async function jsonpGet(params, timeoutMs = 15000) {
   let data = await _jsonpGetRaw(withAuth(params), timeoutMs);
   if (data && data.authError) {
-    if (await refreshSession()) data = await _jsonpGetRaw(withAuth(params), timeoutMs);
-    else forceRelogin();
+    // ملحوظة: نظام الدخول بقى على Supabase، فتوكن الشيت القديم غالبًا فاضي.
+    // بدل ما نعمل Reload/Alert (ده كان بيكرر نفسه لما المستخدم داخل بسوبابيز)،
+    // نتجاهل الخطأ ده بهدوء — المزامنة دي ثانوية (باقة/واتساب) ومش حرجة لعمل الموقع.
+    console.warn('⚠️ apps-script auth error (ignored, legacy sync only):', params.action);
   }
   return data;
 }
@@ -623,8 +625,7 @@ async function jsonpGet(params, timeoutMs = 15000) {
 async function postForm(payload, timeoutMs = 20000) {
   let r = await _postFormRaw(withAuth(payload), timeoutMs);
   if (r.ok && r.data && r.data.authError) {
-    if (await refreshSession()) r = await _postFormRaw(withAuth(payload), timeoutMs);
-    else forceRelogin();
+    console.warn('⚠️ apps-script auth error (ignored, legacy sync only):', payload.action);
   }
   return r;
 }
