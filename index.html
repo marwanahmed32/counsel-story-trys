@@ -4920,9 +4920,9 @@ function saveAndDownloadWebsite() {
 // + كذا شكل تصميم، وبينشر برابط مباشر جاهز للمشاركة فورًا
 // ═══════════════════════════════════════════════════════════
 const CARD_TEMPLATES = {
-  gold:  { label: 'كحلي وذهبي (موجات)', card:'#0d1733', card2:'#152a5c', accent:'#d4af37', text:'#fff', sub:'#9fb3d1', stripe:'#d4af37' },
-  navy:  { label: 'أزرق وأبيض (مائل)',  card:'#ffffff', card2:'#f3f6fb', accent:'#1565c0', text:'#1a2233', sub:'#5b6b84', stripe:'#1565c0' },
-  dark:  { label: 'كحلي وأبيض (هندسي)', card:'#ffffff', card2:'#ffffff', accent:'#e07856', text:'#1a2233', sub:'#5b6b84', stripe:'#1c2b45' },
+  gold:  { label: 'ذهبي ملكي',   bgFrom:'#0a0e1c', bgTo:'#1a2340', gradA:'#1c2748', gradB:'#070a14', accent:'#f0cb6e', accent2:'#8a6a1f', text:'#fbf6ea', sub:'#b9c3dd' },
+  navy:  { label: 'أبيض لؤلؤي',  bgFrom:'#e9edf5', bgTo:'#c9d4e8', gradA:'#ffffff', gradB:'#f0f3fa', accent:'#2a63c9', accent2:'#143a7a', text:'#111a2e', sub:'#5b6b84' },
+  dark:  { label: 'روز جولد',    bgFrom:'#241318', bgTo:'#140a0d', gradA:'#2a1820', gradB:'#120a0e', accent:'#e3a6a1', accent2:'#9b6560', text:'#fbeeec', sub:'#cba9a6' },
 };
 
 function loadBizCardData() {
@@ -4951,7 +4951,7 @@ function renderMiniSitePanel(site) {
 
   const swatchesHTML = Object.entries(CARD_TEMPLATES).map(([key,t]) => `
     <div onclick="selectCardTemplate('${key}')" style="cursor:pointer;text-align:center">
-      <div style="width:50px;height:32px;border-radius:7px;background:${t.card};border:3px solid ${bc.template===key?t.accent:'transparent'};box-shadow:${bc.template===key?'0 0 0 2px '+t.accent:'none'};display:flex;align-items:center;justify-content:center">
+      <div style="width:50px;height:32px;border-radius:7px;background:linear-gradient(135deg,${t.gradA},${t.gradB});border:3px solid ${bc.template===key?t.accent:'transparent'};box-shadow:${bc.template===key?'0 0 0 2px '+t.accent:'none'};display:flex;align-items:center;justify-content:center">
         <div style="width:14px;height:14px;border-radius:4px;background:${t.accent}"></div>
       </div>
       <div style="font-size:10px;color:var(--tm);margin-top:4px">${t.label}</div>
@@ -5054,6 +5054,7 @@ function generateBusinessCardHTML(bc) {
   const waDigits = (bc.whatsapp||'').replace(/^0/, '20').replace(/\D/g,'');
   const phoneDisplay = escapeHtml(bc.whatsapp || '');
   const initial = (name.trim()[0] || 'م');
+  const qrBoxBg = (bc.template === 'navy') ? '#fff' : '#ffffff';
 
   const infoLines = [];
   if (bc.whatsapp) infoLines.push(`<div class="iln"><span class="ic">📞</span><span>${phoneDisplay}</span></div>`);
@@ -5062,61 +5063,97 @@ function generateBusinessCardHTML(bc) {
   if (bc.extraLink) infoLines.push(`<div class="iln"><span class="ic">🔗</span><span>${escapeHtml(bc.extraLink.replace(/^https?:\/\//,''))}</span></div>`);
 
   const actionBtns = [];
-  if (bc.whatsapp) actionBtns.push(`<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="abtn abtn-wa">💬 واتساب</a>`);
-  if (bc.whatsapp) actionBtns.push(`<a href="tel:${escapeHtml(bc.whatsapp)}" class="abtn abtn-call">📞 اتصال</a>`);
-  if (bc.email) actionBtns.push(`<a href="mailto:${escapeHtml(bc.email)}" class="abtn abtn-mail">✉️ إيميل</a>`);
-  if (bc.extraLink) actionBtns.push(`<a href="${escapeHtml(bc.extraLink)}" target="_blank" rel="noopener" class="abtn abtn-link">🔗 الصفحة</a>`);
-
-  // زخرفة كل شكل مختلفة شوية عشان تدّي إحساس تصميم حقيقي مش قالب واحد بس بألوان مختلفة
-  let deco = '';
-  if (bc.template === 'gold') {
-    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
-      <path d="M0,160 C100,120 180,200 400,140 L400,230 L0,230 Z" fill="${t.card2}" opacity="0.6"/>
-      <path d="M0,190 C120,150 220,230 400,170" stroke="${t.accent}" stroke-width="2" fill="none" opacity="0.5"/>
-    </svg>`;
-  } else if (bc.template === 'navy') {
-    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
-      <polygon points="260,0 400,0 400,110 330,110" fill="${t.accent}" opacity="0.12"/>
-      <polygon points="330,0 400,0 400,70" fill="${t.accent}"/>
-    </svg>`;
-  } else {
-    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
-      <polygon points="0,230 130,230 60,150 0,150" fill="${t.stripe}"/>
-      <polygon points="400,0 400,90 300,0" fill="${t.accent}" opacity="0.85"/>
-    </svg>`;
-  }
+  if (bc.whatsapp) actionBtns.push(`<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="abtn abtn-wa"><span>💬</span><span>واتساب</span></a>`);
+  if (bc.whatsapp) actionBtns.push(`<a href="tel:${escapeHtml(bc.whatsapp)}" class="abtn abtn-call"><span>📞</span><span>اتصال</span></a>`);
+  if (bc.email) actionBtns.push(`<a href="mailto:${escapeHtml(bc.email)}" class="abtn abtn-mail"><span>✉️</span><span>إيميل</span></a>`);
+  if (bc.extraLink) actionBtns.push(`<a href="${escapeHtml(bc.extraLink)}" target="_blank" rel="noopener" class="abtn abtn-link"><span>🔗</span><span>الصفحة</span></a>`);
 
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>${name}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#e9ebef;font-family:'Tahoma',sans-serif;padding:20px}
-  .wrap{width:100%;max-width:400px}
-  .card{position:relative;aspect-ratio:400/230;background:${t.card};border-radius:16px;box-shadow:0 20px 45px rgba(0,0,0,.25);overflow:hidden;padding:22px}
-  .deco{position:absolute;inset:0;width:100%;height:100%}
+  body{
+    margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    font-family:'Tajawal',sans-serif;padding:28px;
+    background:
+      radial-gradient(circle at 15% 15%, rgba(255,255,255,.06), transparent 40%),
+      radial-gradient(circle at 85% 85%, rgba(255,255,255,.05), transparent 45%),
+      linear-gradient(145deg, ${t.bgFrom}, ${t.bgTo});
+    background-attachment:fixed;
+  }
+  .wrap{width:100%;max-width:420px}
+
+  .card{
+    position:relative;aspect-ratio:400/232;border-radius:20px;overflow:hidden;padding:26px;
+    background:linear-gradient(135deg, ${t.gradA} 0%, ${t.gradB} 100%);
+    box-shadow:0 30px 60px -12px rgba(0,0,0,.55), 0 0 0 1px ${t.accent}2e inset,
+               0 1px 0 rgba(255,255,255,.08) inset;
+  }
+  /* لمعة ذهبية متحركة بتعدي على سطح الكارت زي الماس */
+  .card::before{
+    content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:linear-gradient(115deg, transparent 20%, ${t.accent}26 38%, ${t.accent}55 46%, ${t.accent}26 54%, transparent 72%);
+    background-size:250% 250%;
+    animation:shine 5s ease-in-out infinite;
+    mix-blend-mode:screen;
+  }
+  @keyframes shine{
+    0%{background-position:140% 0%}
+    55%{background-position:-40% 100%}
+    100%{background-position:-40% 100%}
+  }
+  /* زخرفة هندسية خفيفة ثابتة تحت اللمعة */
+  .deco{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+
+  /* شوية "ماسات" بتلمع في الخلفية */
+  .sparkle{position:absolute;border-radius:50%;background:#fff;opacity:0;animation:tw 2.6s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.95;transform:scale(1)}}
+
   .inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between}
   .top-row{display:flex;justify-content:space-between;align-items:flex-start}
-  .mark{width:38px;height:38px;border-radius:9px;background:${t.accent};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
-  .qr{width:56px;height:56px;background:#fff;border-radius:8px;padding:4px}
-  h1{color:${t.text};font-size:17px;margin:0 0 2px}
-  .spec{color:${t.accent};font-size:11px;font-weight:700;margin-bottom:8px}
-  .iln{display:flex;align-items:center;gap:6px;font-size:10.5px;color:${t.text};opacity:.85;margin-bottom:2px}
-  .ic{font-size:11px}
-  .brand{position:absolute;bottom:10px;left:22px;font-size:9px;letter-spacing:2px;color:${t.sub};z-index:2}
+  .mark{
+    width:42px;height:42px;border-radius:11px;color:#1a1200;display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:18px;
+    background:linear-gradient(145deg, ${t.accent}, ${t.accent2});
+    box-shadow:0 6px 16px ${t.accent}55, 0 1px 0 rgba(255,255,255,.4) inset;
+  }
+  .qr{width:58px;height:58px;background:${qrBoxBg};border-radius:9px;padding:4px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  h1{color:${t.text};font-size:19px;font-weight:800;margin:0 0 3px;letter-spacing:.2px}
+  .spec{
+    display:inline-block;font-size:11px;font-weight:700;margin-bottom:10px;padding:3px 10px;border-radius:20px;
+    color:${t.text};background:${t.accent}22;border:1px solid ${t.accent}55;
+  }
+  .iln{display:flex;align-items:center;gap:7px;font-size:11px;color:${t.text};opacity:.88;margin-bottom:3px;font-weight:500}
+  .ic{font-size:12px}
+  .brand{position:absolute;bottom:12px;left:26px;font-size:9px;letter-spacing:3px;color:${t.sub};z-index:2;font-weight:700}
 
-  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
-  .abtn{flex:1;min-width:84px;text-align:center;padding:11px 8px;border-radius:11px;font-size:12.5px;font-weight:700;text-decoration:none;color:#fff}
-  .abtn-wa{background:#25D366}
-  .abtn-call{background:#2563eb}
-  .abtn-mail{background:#6b7280}
-  .abtn-link{background:#9333ea}
+  .actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:20px}
+  .abtn{
+    flex:1;min-width:88px;display:flex;align-items:center;justify-content:center;gap:6px;
+    text-align:center;padding:12px 8px;border-radius:13px;font-size:12.5px;font-weight:800;
+    text-decoration:none;color:#fff;position:relative;overflow:hidden;
+    box-shadow:0 8px 18px -6px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.25) inset;
+    transition:transform .15s;
+  }
+  .abtn:active{transform:scale(.96)}
+  .abtn-wa{background:linear-gradient(135deg,#34e07a,#159652)}
+  .abtn-call{background:linear-gradient(135deg,#4e8dff,#1550c9)}
+  .abtn-mail{background:linear-gradient(135deg,#9aa3b5,#525a6b)}
+  .abtn-link{background:linear-gradient(135deg,${t.accent},${t.accent2});color:#1a1200}
 </style></head>
 <body>
   <div class="wrap">
     <div class="card">
-      ${deco}
+      <div class="deco"></div>
+      <div class="sparkle" style="width:5px;height:5px;top:18%;left:30%;animation-delay:.3s"></div>
+      <div class="sparkle" style="width:3px;height:3px;top:55%;left:48%;animation-delay:1.4s"></div>
+      <div class="sparkle" style="width:4px;height:4px;top:35%;left:68%;animation-delay:.9s"></div>
+      <div class="sparkle" style="width:3px;height:3px;top:72%;left:20%;animation-delay:1.9s"></div>
       <div class="inner">
         <div class="top-row">
           <div class="mark">${initial}</div>
@@ -5124,7 +5161,7 @@ function generateBusinessCardHTML(bc) {
         </div>
         <div>
           <h1>${name}</h1>
-          <div class="spec">${specialty}</div>
+          <div><span class="spec">${specialty}</span></div>
           ${infoLines.join('')}
         </div>
       </div>
@@ -5135,7 +5172,7 @@ function generateBusinessCardHTML(bc) {
 <` + `script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"><` + `/script>
 <` + `script>
   try {
-    QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 48, margin: 0, color:{dark:'#000',light:'#fff'} });
+    QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 50, margin: 0, color:{dark:'#1a1a1a',light:'#ffffff'} });
   } catch(e) {}
 <` + `/script>
 </body></html>`;
