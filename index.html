@@ -4920,10 +4920,9 @@ function saveAndDownloadWebsite() {
 // + كذا شكل تصميم، وبينشر برابط مباشر جاهز للمشاركة فورًا
 // ═══════════════════════════════════════════════════════════
 const CARD_TEMPLATES = {
-  gold:  { label: 'ذهبي كلاسيك', bg:'#0f1420', card:'#161c2b', accent:'#c9a227', text:'#eee', sub:'#9aa3b5' },
-  navy:  { label: 'كحلي رسمي',   bg:'#07132b', card:'#0d1f45', accent:'#4a90e2', text:'#fff', sub:'#9fb3d1' },
-  dark:  { label: 'أسود مينيمال', bg:'#0a0a0a', card:'#151515', accent:'#ffffff', text:'#fff', sub:'#999' },
-  green: { label: 'أخضر زمردي',   bg:'#07201a', card:'#0d2e24', accent:'#2ecc8f', text:'#eafff4', sub:'#86c7af' },
+  gold:  { label: 'كحلي وذهبي (موجات)', card:'#0d1733', card2:'#152a5c', accent:'#d4af37', text:'#fff', sub:'#9fb3d1', stripe:'#d4af37' },
+  navy:  { label: 'أزرق وأبيض (مائل)',  card:'#ffffff', card2:'#f3f6fb', accent:'#1565c0', text:'#1a2233', sub:'#5b6b84', stripe:'#1565c0' },
+  dark:  { label: 'كحلي وأبيض (هندسي)', card:'#ffffff', card2:'#ffffff', accent:'#e07856', text:'#1a2233', sub:'#5b6b84', stripe:'#1c2b45' },
 };
 
 function loadBizCardData() {
@@ -4952,8 +4951,8 @@ function renderMiniSitePanel(site) {
 
   const swatchesHTML = Object.entries(CARD_TEMPLATES).map(([key,t]) => `
     <div onclick="selectCardTemplate('${key}')" style="cursor:pointer;text-align:center">
-      <div style="width:42px;height:42px;border-radius:12px;background:${t.bg};border:3px solid ${bc.template===key?t.accent:'transparent'};box-shadow:${bc.template===key?'0 0 0 2px '+t.accent:'none'};display:flex;align-items:center;justify-content:center">
-        <div style="width:18px;height:18px;border-radius:5px;background:${t.accent}"></div>
+      <div style="width:50px;height:32px;border-radius:7px;background:${t.card};border:3px solid ${bc.template===key?t.accent:'transparent'};box-shadow:${bc.template===key?'0 0 0 2px '+t.accent:'none'};display:flex;align-items:center;justify-content:center">
+        <div style="width:14px;height:14px;border-radius:4px;background:${t.accent}"></div>
       </div>
       <div style="font-size:10px;color:var(--tm);margin-top:4px">${t.label}</div>
     </div>`).join('');
@@ -5054,13 +5053,38 @@ function generateBusinessCardHTML(bc) {
   const specialty = escapeHtml(store.profile?.specialty || 'استشارات قانونية');
   const waDigits = (bc.whatsapp||'').replace(/^0/, '20').replace(/\D/g,'');
   const phoneDisplay = escapeHtml(bc.whatsapp || '');
+  const initial = (name.trim()[0] || 'م');
 
-  const rows = [];
-  if (bc.whatsapp) rows.push(`<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="row"><span class="ic">💬</span><span>تواصل واتساب — ${phoneDisplay}</span></a>`);
-  if (bc.whatsapp) rows.push(`<a href="tel:${escapeHtml(bc.whatsapp)}" class="row"><span class="ic">📞</span><span>اتصال مباشر — ${phoneDisplay}</span></a>`);
-  if (bc.email) rows.push(`<a href="mailto:${escapeHtml(bc.email)}" class="row"><span class="ic">✉️</span><span>${escapeHtml(bc.email)}</span></a>`);
-  if (bc.address) rows.push(`<div class="row"><span class="ic">📍</span><span>${escapeHtml(bc.address)}</span></div>`);
-  if (bc.extraLink) rows.push(`<a href="${escapeHtml(bc.extraLink)}" target="_blank" rel="noopener" class="row"><span class="ic">🔗</span><span>زيارة الصفحة</span></a>`);
+  const infoLines = [];
+  if (bc.whatsapp) infoLines.push(`<div class="iln"><span class="ic">📞</span><span>${phoneDisplay}</span></div>`);
+  if (bc.email) infoLines.push(`<div class="iln"><span class="ic">✉️</span><span>${escapeHtml(bc.email)}</span></div>`);
+  if (bc.address) infoLines.push(`<div class="iln"><span class="ic">📍</span><span>${escapeHtml(bc.address)}</span></div>`);
+  if (bc.extraLink) infoLines.push(`<div class="iln"><span class="ic">🔗</span><span>${escapeHtml(bc.extraLink.replace(/^https?:\/\//,''))}</span></div>`);
+
+  const actionBtns = [];
+  if (bc.whatsapp) actionBtns.push(`<a href="https://wa.me/${waDigits}" target="_blank" rel="noopener" class="abtn abtn-wa">💬 واتساب</a>`);
+  if (bc.whatsapp) actionBtns.push(`<a href="tel:${escapeHtml(bc.whatsapp)}" class="abtn abtn-call">📞 اتصال</a>`);
+  if (bc.email) actionBtns.push(`<a href="mailto:${escapeHtml(bc.email)}" class="abtn abtn-mail">✉️ إيميل</a>`);
+  if (bc.extraLink) actionBtns.push(`<a href="${escapeHtml(bc.extraLink)}" target="_blank" rel="noopener" class="abtn abtn-link">🔗 الصفحة</a>`);
+
+  // زخرفة كل شكل مختلفة شوية عشان تدّي إحساس تصميم حقيقي مش قالب واحد بس بألوان مختلفة
+  let deco = '';
+  if (bc.template === 'gold') {
+    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
+      <path d="M0,160 C100,120 180,200 400,140 L400,230 L0,230 Z" fill="${t.card2}" opacity="0.6"/>
+      <path d="M0,190 C120,150 220,230 400,170" stroke="${t.accent}" stroke-width="2" fill="none" opacity="0.5"/>
+    </svg>`;
+  } else if (bc.template === 'navy') {
+    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
+      <polygon points="260,0 400,0 400,110 330,110" fill="${t.accent}" opacity="0.12"/>
+      <polygon points="330,0 400,0 400,70" fill="${t.accent}"/>
+    </svg>`;
+  } else {
+    deco = `<svg class="deco" viewBox="0 0 400 230" preserveAspectRatio="none">
+      <polygon points="0,230 130,230 60,150 0,150" fill="${t.stripe}"/>
+      <polygon points="400,0 400,90 300,0" fill="${t.accent}" opacity="0.85"/>
+    </svg>`;
+  }
 
   return `<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"/>
@@ -5068,23 +5092,52 @@ function generateBusinessCardHTML(bc) {
 <title>${name}</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:${t.bg};font-family:'Tahoma',sans-serif;padding:24px}
-  .card{max-width:380px;width:100%;background:${t.card};border-radius:22px;padding:32px 24px;box-shadow:0 20px 50px rgba(0,0,0,.4);border:1px solid ${t.accent}33;text-align:center}
-  .avatar{width:74px;height:74px;border-radius:50%;background:${t.accent};color:#000;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;margin:0 auto 16px}
-  h1{color:${t.text};font-size:21px;margin:0 0 4px}
-  .spec{color:${t.accent};font-size:13px;font-weight:700;margin-bottom:22px}
-  .row{display:flex;align-items:center;gap:10px;background:${t.bg};border:1px solid ${t.accent}2a;border-radius:13px;padding:12px 14px;margin-bottom:9px;color:${t.text};text-decoration:none;font-size:13px;text-align:right}
-  .ic{font-size:16px}
-  .foot{margin-top:18px;font-size:10px;color:${t.sub};letter-spacing:1px}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#e9ebef;font-family:'Tahoma',sans-serif;padding:20px}
+  .wrap{width:100%;max-width:400px}
+  .card{position:relative;aspect-ratio:400/230;background:${t.card};border-radius:16px;box-shadow:0 20px 45px rgba(0,0,0,.25);overflow:hidden;padding:22px}
+  .deco{position:absolute;inset:0;width:100%;height:100%}
+  .inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:space-between}
+  .top-row{display:flex;justify-content:space-between;align-items:flex-start}
+  .mark{width:38px;height:38px;border-radius:9px;background:${t.accent};color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+  .qr{width:56px;height:56px;background:#fff;border-radius:8px;padding:4px}
+  h1{color:${t.text};font-size:17px;margin:0 0 2px}
+  .spec{color:${t.accent};font-size:11px;font-weight:700;margin-bottom:8px}
+  .iln{display:flex;align-items:center;gap:6px;font-size:10.5px;color:${t.text};opacity:.85;margin-bottom:2px}
+  .ic{font-size:11px}
+  .brand{position:absolute;bottom:10px;left:22px;font-size:9px;letter-spacing:2px;color:${t.sub};z-index:2}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+  .abtn{flex:1;min-width:84px;text-align:center;padding:11px 8px;border-radius:11px;font-size:12.5px;font-weight:700;text-decoration:none;color:#fff}
+  .abtn-wa{background:#25D366}
+  .abtn-call{background:#2563eb}
+  .abtn-mail{background:#6b7280}
+  .abtn-link{background:#9333ea}
 </style></head>
 <body>
-  <div class="card">
-    <div class="avatar">${name.trim()[0]||'م'}</div>
-    <h1>${name}</h1>
-    <div class="spec">${specialty}</div>
-    ${rows.join('')}
-    <div class="foot">قضيتي · COUNSEL STORY</div>
+  <div class="wrap">
+    <div class="card">
+      ${deco}
+      <div class="inner">
+        <div class="top-row">
+          <div class="mark">${initial}</div>
+          <div class="qr"><canvas id="qr-canvas"></canvas></div>
+        </div>
+        <div>
+          <h1>${name}</h1>
+          <div class="spec">${specialty}</div>
+          ${infoLines.join('')}
+        </div>
+      </div>
+      <div class="brand">COUNSEL STORY</div>
+    </div>
+    <div class="actions">${actionBtns.join('')}</div>
   </div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<script>
+  try {
+    QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 48, margin: 0, color:{dark:'#000',light:'#fff'} });
+  } catch(e) {}
+</script>
 </body></html>`;
 }
 
