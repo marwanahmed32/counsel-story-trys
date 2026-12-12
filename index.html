@@ -5132,12 +5132,12 @@ function generateBusinessCardHTML(bc) {
     </div>
     <div class="actions">${actionBtns.join('')}</div>
   </div>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-<script>
+<` + `script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"><` + `/script>
+<` + `script>
   try {
     QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 48, margin: 0, color:{dark:'#000',light:'#fff'} });
   } catch(e) {}
-</script>
+<` + `/script>
 </body></html>`;
 }
 
