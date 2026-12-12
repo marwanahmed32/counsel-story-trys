@@ -5027,7 +5027,8 @@ async function publishMiniSite() {
   bc.extraLink = document.getElementById('bc-link').value.trim();
   saveBizCardData(bc);
 
-  const html = generateBusinessCardHTML(bc);
+  const cardUrl = miniSiteBaseUrl() + '?u=' + encodeURIComponent(slug);
+  const html = generateBusinessCardHTML(bc, cardUrl);
 
   const btn = document.querySelector('button[onclick="publishMiniSite()"]');
   if (btn) { btn.textContent = '⏳ جاري النشر...'; btn.disabled = true; }
@@ -5047,14 +5048,18 @@ async function unpublishMiniSite() {
   renderMiniSitePanel(null);
 }
 
-function generateBusinessCardHTML(bc) {
+function generateBusinessCardHTML(bc, cardUrl) {
   const t = CARD_TEMPLATES[bc.template] || CARD_TEMPLATES.gold;
   const name = escapeHtml(store.profile?.name || 'مستشار قانوني');
   const specialty = escapeHtml(store.profile?.specialty || 'استشارات قانونية');
   const waDigits = (bc.whatsapp||'').replace(/^0/, '20').replace(/\D/g,'');
   const phoneDisplay = escapeHtml(bc.whatsapp || '');
   const initial = (name.trim()[0] || 'م');
-  const qrBoxBg = (bc.template === 'navy') ? '#fff' : '#ffffff';
+  const qrBoxBg = '#ffffff';
+  const qrTarget = cardUrl || (typeof miniSiteBaseUrl === 'function' ? miniSiteBaseUrl() : '');
+  const qrImg = qrTarget
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=0&qzone=0&color=1a1a1a&bgcolor=ffffff&data=${encodeURIComponent(qrTarget)}`
+    : '';
 
   const infoLines = [];
   if (bc.whatsapp) infoLines.push(`<div class="iln"><span class="ic">📞</span><span>${phoneDisplay}</span></div>`);
@@ -5157,7 +5162,7 @@ function generateBusinessCardHTML(bc) {
       <div class="inner">
         <div class="top-row">
           <div class="mark">${initial}</div>
-          <div class="qr"><canvas id="qr-canvas"></canvas></div>
+          <div class="qr">${qrImg ? `<img src="${qrImg}" alt="QR" width="50" height="50" style="display:block;width:100%;height:100%;object-fit:contain"/>` : ''}</div>
         </div>
         <div>
           <h1>${name}</h1>
@@ -5169,12 +5174,6 @@ function generateBusinessCardHTML(bc) {
     </div>
     <div class="actions">${actionBtns.join('')}</div>
   </div>
-<` + `script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"><` + `/script>
-<` + `script>
-  try {
-    QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 50, margin: 0, color:{dark:'#1a1a1a',light:'#ffffff'} });
-  } catch(e) {}
-<` + `/script>
 </body></html>`;
 }
 
